@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060F;--blue:#14235C;--pink:#FF5C93;--red:#E8294F;--text:#FFF4F7}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{background:linear-gradient(var(--bg),var(--blue) 50%,var(--bg));color:var(--text);font:400 18px/1.5 Nunito,system-ui,sans-serif;text-align:center}
+body.locked{overflow:hidden}
+#sky,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{z-index:0}#fx{z-index:10}
+main{position:relative;z-index:1}
+section{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px}
+h1,h2{font-family:'Dancing Script',cursive;line-height:1.2}
+h1{font-size:clamp(36px,9vw,72px)}h2{font-size:42px}
+#nm{max-width:100%}
+#cd{font-weight:800;font-size:24px;color:#FFB347}
+#popup{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:#0008;overflow:auto}
+form{width:min(380px,100%);display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:24px;background:linear-gradient(160deg,var(--blue),#000);border:1px solid #4C6FFF;box-shadow:0 0 50px #4C6FFF66}
+input[type=text]{font:inherit;padding:12px 16px;border-radius:12px;border:1px solid #4C6FFF;background:#000;color:#fff;text-align:center}
+.radios{display:flex;justify-content:center;gap:28px}
+input[type=radio]{accent-color:var(--pink);width:18px;height:18px}
+button{font:800 17px Nunito,sans-serif;padding:13px 26px;border:0;border-radius:40px;background:linear-gradient(90deg,var(--pink),var(--red));color:#fff;cursor:pointer;transition:.2s}
+button:hover{transform:scale(1.05);box-shadow:0 0 24px var(--pink)}
+small{opacity:.75;font-size:13px}
+#roll{display:block;min-height:0;height:220vh;padding:0}
+.stick{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.year{display:flex;font-weight:800;font-size:clamp(70px,24vw,200px);line-height:1.1;height:1.1em}
+.win{height:1.1em;overflow:hidden;color:var(--pink);text-shadow:0 0 30px var(--red)}
+#strip,#strip i{display:block;font-style:normal;height:1.1em}
+#strip{height:2.2em}
+#wish>*{opacity:0;transform:translateY(40px);transition:1s}
+#wish.in>*{opacity:1;transform:none}
+#quote{max-width:720px;font-weight:800;font-size:clamp(25px,6vw,40px);line-height:1.4;background:linear-gradient(100deg,#FFC400 35%,#FFF8C2 50%,#FFC400 65%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #FFC40077);animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+#mute{position:fixed;top:12px;right:12px;z-index:8;padding:8px 14px}
+footer img{max-width:110px;max-height:110px}
+</style>
+</head>
+<body class="locked">
+<canvas id="sky"></canvas>
+
+<div id="popup">
+  <form id="f">
+    <h2 data-t="title">Aapka naam?</h2>
+    <input type="text" name="visitor" placeholder="Apna naam likhiye" maxlength="24" required autocomplete="off" aria-label="Aapka naam">
+    <div class="radios">
+      <label><input type="radio" name="who" value="Friend" required> Friend</label>
+      <label><input type="radio" name="who" value="Family"> Family</label>
+    </div>
+    <button data-t="open">Apna surprise kholiye</button>
+    <small id="note" data-t="note" hidden>Aapka naam Surya Prabhat ke paas save hoga.</small>
+  </form>
+</div>
+
+<main id="main" hidden>
+  <section>
+    <canvas id="nm" role="img"></canvas>
+    <h1>Happy New Year 2027</h1>
+    <p id="cd"></p>
+    <p data-t="scroll">Neeche scroll kijiye ↓</p>
+  </section>
+  <section id="roll">
+    <div class="stick">
+      <div class="year">202<span class="win"><span id="strip"><i>6</i><i>7</i></span></span></div>
+      <p data-t="roll">Purani yaadein saath, naye sapne aage.</p>
+    </div>
+  </section>
+  <section id="wish">
+    <h2 id="hi"></h2>
+    <p id="quote" data-t="wait">Ek second…</p>
+    <p id="by"></p>
+  </section>
+  <section>
+    <h2 data-t="burst">Pataakhe chhodiye!</h2>
+    <p data-t="tap">Screen par kahin bhi tap kijiye.</p>
+    <button id="share" data-t="share">Sabke saath share karein</button>
+    <footer>
+      <img src="logo.png" alt="Logo" onerror="this.remove()">
+      <p data-t="love">Pyaar ke saath,</p>
+      <h2>Surya Prabhat</h2>
+    </footer>
+  </section>
+</main>
+
+<button id="mute" hidden>🔊</button>
+<canvas id="fx"></canvas>
+
+<script>
+// ===== YOUR SETTINGS =====
+const MUSIC_URL = "music.mp3"; // a file in the same folder, or a direct .mp3 link
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbxKbKtn7MZlRT0aFovcaXAovB8ymRg44Axuq9bojjpyWrvsrWXwK89RHAogWsXXkl6K/exec";          // paste your Apps Script /exec link between the quotes
+// =========================
+
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sky = $('sky').getContext('2d'), fx = $('fx').getContext('2d');
+const nc = $('nm'), ng = nc.getContext('2d');
+let W, H, sparks = [], dots = [], visitor = '', born = 0, fs = 130, nw = 0;
+if (SHEET_URL) $('note').hidden = false;
+
+function size() {
+  W = innerWidth; H = innerHeight;
+  for (const c of [$('sky'), $('fx')]) { c.width = W; c.height = H; }
+}
+size();
+
+// Lanterns: drawn once, then reused
+const lamp = document.createElement('canvas');
+lamp.width = lamp.height = 100;
+{
+  const g = lamp.getContext('2d');
+  const glow = g.createRadialGradient(50, 50, 5, 50, 50, 50);
+  glow.addColorStop(0, '#FFB347aa'); glow.addColorStop(1, '#FFB34700');
+  g.fillStyle = glow; g.fillRect(0, 0, 100, 100);
+  g.fillStyle = '#FF8A3D'; g.beginPath();
+  g.moveTo(37, 32); g.quadraticCurveTo(50, 22, 63, 32);
+  g.lineTo(59, 66); g.lineTo(41, 66); g.fill();
+  g.fillStyle = '#FFF0A8'; g.fillRect(44, 61, 12, 5);
+}
+const lamps = Array.from({ length: 18 }, () => ({
+  x: Math.random(), y: Math.random(), s: 40 + Math.random() * 80,
+  v: .0004 + Math.random() * .0009
+}));
+
+// Sparks: used by both the trail and the fireworks
+function spark(x, y, vx, vy, color, r, g = 0) { sparks.push({ x, y, vx, vy, color, r, g, life: 1 }); }
+function boom(x = W * (.2 + Math.random() * .6), y = H * (.15 + Math.random() * .4)) {
+  const c = ['#FF5C93', '#E8294F', '#FFB347', '#FFE45C'][Math.random() * 4 | 0];
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * 6.283, s = 1 + Math.random() * 5;
+    spark(x, y, Math.cos(a) * s, Math.sin(a) * s, c, 3, .06);
+  }
+}
+const fireworks = n => { for (let i = 0; i < n; i++) setTimeout(boom, i * 350); };
+function trail(x, y) {
+  if (calm) return;
+  for (let i = 0; i < 3; i++)
+    spark(x + Math.random() * 8 - 4, y + Math.random() * 8 - 4, Math.random() - .5, Math.random() - .5, i % 2 ? '#E8294F' : '#FF5C93', 6);
+}
+addEventListener('pointermove', e => { if (e.pointerType !== 'touch') trail(e.clientX, e.clientY); });
+addEventListener('touchmove', e => trail(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+
+function frame(t) {
+  sky.clearRect(0, 0, W, H);
+  for (const l of lamps) {
+    if (!calm) l.y -= l.v;
+    if (l.y < -.2) { l.y = 1.1; l.x = Math.random(); }
+    sky.globalAlpha = .8 + .2 * Math.sin(t / 400 + l.s);
+    sky.drawImage(lamp, l.x * W + Math.sin(t / 1500 + l.s) * 12 - l.s / 2, l.y * H, l.s, l.s);
+  }
+  fx.clearRect(0, 0, W, H);
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life -= p.g ? .014 : .03;
+    const a = Math.max(p.life, 0);
+    fx.globalAlpha = a; fx.fillStyle = p.color;
+    fx.beginPath(); fx.arc(p.x, p.y, p.r * a, 0, 6.283); fx.fill();
+  }
+  if (dots.length) {
+    // k goes 0 to 1: stardust fades out, clean lettering fades in
+    const k = Math.min(1, Math.max(0, (t - born - 1600) / 900));
+    ng.clearRect(0, 0, nw, 200);
+    ng.globalAlpha = 1 - k;
+    for (const d of dots) {
+      d.x += (d.tx - d.x) * d.e; d.y += (d.ty - d.y) * d.e;
+      ng.fillStyle = d.c; ng.fillRect(d.x, d.y, 2.2, 2.2);
+    }
+    ng.globalAlpha = k; drawName(); ng.globalAlpha = 1;
+    if (k === 1) dots = [];
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Pink stardust that settles into clean lettering
+function setFont() {
+  ng.font = `700 ${fs}px 'Dancing Script', cursive`;
+  ng.textAlign = 'center'; ng.textBaseline = 'middle';
+}
+function drawName() {
+  setFont();
+  const grad = ng.createLinearGradient(0, 50, 0, 150);
+  grad.addColorStop(0, '#FFF4F7'); grad.addColorStop(1, '#FF5C93');
+  ng.fillStyle = grad; ng.shadowColor = '#E8294F'; ng.shadowBlur = 16;
+  ng.fillText(visitor, nw / 2, 100);
+  ng.shadowBlur = 0;
+}
+function makeName() {
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  nw = Math.min(innerWidth - 32, 900);
+  nc.width = nw * dpr; nc.height = 200 * dpr;
+  nc.style.width = nw + 'px'; nc.style.height = '200px';
+  ng.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fs = 130; setFont();
+  const tw = ng.measureText(visitor).width;
+  if (tw > nw - 40) { fs *= (nw - 40) / tw; setFont(); }
+  ng.fillStyle = '#fff'; ng.fillText(visitor, nw / 2, 100);
+  const data = ng.getImageData(0, 0, nc.width, nc.height).data;
+  dots = [];
+  for (let y = 0; y < 200; y += 3)
+    for (let x = 0; x < nw; x += 3)
+      if (data[(Math.floor(y * dpr) * nc.width + Math.floor(x * dpr)) * 4 + 3] > 128)
+        dots.push({
+          x: Math.random() * nw, y: Math.random() * 200, tx: x, ty: y,
+          c: Math.random() < .2 ? '#FFF4F7' : '#FF5C93', e: .045 + Math.random() * .045
+        });
+  born = calm ? -1e9 : performance.now();
+}
+let lastW = innerWidth;
+addEventListener('resize', () => {
+  size();
+  if (visitor && innerWidth !== lastW) { lastW = innerWidth; makeName(); }
+});
+
+// Language: Hinglish for Family, English for Friend
+const copy = {
+  Family: {
+    title: 'Aapka naam?', ph: 'Apna naam likhiye', open: 'Apna surprise kholiye',
+    note: 'Aapka naam Surya Prabhat ke paas save hoga.', scroll: 'Neeche scroll kijiye ↓',
+    roll: 'Purani yaadein saath, naye sapne aage.', wait: 'Ek second…', burst: 'Pataakhe chhodiye!',
+    tap: 'Screen par kahin bhi tap kijiye.', share: 'Sabke saath share karein', love: 'Pyaar ke saath,',
+    left: 'baaki', here: '2027 aa gaya! 🎉', shareText: 'Apna naam likhiye aur apna New Year surprise dekhiye!',
+    hi: n => `${n}, yeh aapke liye:`
+  },
+  Friend: {
+    title: 'What’s your name?', ph: 'Type your name', open: 'Open your surprise',
+    note: 'Your name will be saved by Surya Prabhat.', scroll: 'Scroll down ↓',
+    roll: 'Old memories with us, new dreams ahead.', wait: 'One second…', burst: 'Set off some fireworks!',
+    tap: 'Tap anywhere on the screen.', share: 'Share with your friends', love: 'With love,',
+    left: 'to go', here: '2027 is here! 🎉', shareText: 'Enter your name and see your New Year surprise!',
+    hi: n => `${n}, this is for you:`
+  }
+};
+let L = copy.Family;
+function setLang(who) {
+  L = copy[who];
+  document.documentElement.lang = who === 'Friend' ? 'en' : 'hi-Latn';
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = L[el.dataset.t]);
+  const box = document.querySelector('input[name=visitor]');
+  if (box) { box.placeholder = L.ph; box.setAttribute('aria-label', L.ph); }
+  tick();
+}
+$('f').onchange = e => { if (e.target.name === 'who') setLang(e.target.value); };
+
+// Family quotes (Hinglish, built in)
+const family = [
+  'Ghar wahi hai jahan apne saath muskurate hain.',
+  'Naya saal sirf tareekh nahi, ek nayi ummeed hai.',
+  'Parivaar ka saath ho toh har mushkil chhoti lagti hai.',
+  'Chhoti chhoti khushiyan hi zindagi ko badi banati hain.',
+  'Jahan apnon ki duaayein hon, wahan har din tyohaar hai.',
+  'Beeta saal yaadein de gaya, naya saal mauke laaya hai.',
+  'Pyaar baantne se kam nahi hota, hamesha badhta hai.',
+  'Har subah ek naya mauka hai, muskura kar shuru kijiye.'
+];
+// Friend quotes (English, from the free API, with spares)
+const spare = [
+  'A new year is a blank page. Fill it with things that make you smile.',
+  'May your courage be bigger than your worries this year.',
+  'Small steps every day can carry you to big dreams.',
+  'The best part of a new year is sharing it with people you love.'
+];
+async function quoteFor(h) {
+  try {
+    const r = await fetch('https://dummyjson.com/quotes?limit=0', { signal: AbortSignal.timeout(6000) });
+    const { quotes } = await r.json();
+    const good = /\b(friend|friends|dream|dreams|happy|happiness|smile|laugh|believe|success)\b/i;
+    const bad = /\b(death|die|dies|dead|kill|war|hate|fail|failure|pain|fear|sad|cry|enemy|suffer|suffering|alone|lose|loss|wrong|never|no|not)\b/i;
+    const pool = quotes.filter(q => q.quote.length < 150 && good.test(q.quote) && !bad.test(q.quote));
+    if (pool.length) return pool[h % pool.length];
+  } catch (e) {}
+  return { quote: spare[h % spare.length], author: '' };
+}
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const name = e.target.elements.visitor.value.trim();
+  const who = e.target.elements.who.value;
+  if (!name) return;
+  visitor = name;
+
+  if (MUSIC_URL) {
+    const song = new Audio(MUSIC_URL);
+    song.loop = true;
+    song.play().then(() => {
+      $('mute').hidden = false;
+      $('mute').onclick = () => { song.muted = !song.muted; $('mute').textContent = song.muted ? '🔇' : '🔊'; };
+    }).catch(() => {});
+  }
+  if (SHEET_URL)
+    fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: new URLSearchParams({ name, who }) }).catch(() => {});
+
+  $('popup').remove();
+  document.body.classList.remove('locked');
+  $('main').hidden = false;
+  scrollTo(0, 0);
+
+  // Same name + same choice = same pick
+  // let h = 0;
+  // for (const ch of name.toLowerCase() + who) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const h = Math.floor(Math.random() * 1e9);
+  setLang(who);
+  $('hi').textContent = L.hi(name);
+  const showQuote = q => {
+    $('quote').textContent = `“${q.quote}”`;
+    $('by').textContent = q.author ? `— ${q.author}` : '';
+  };
+  if (who === 'Family') showQuote({ quote: family[h % family.length] });
+  else quoteFor(h).then(showQuote);
+
+  await document.fonts.load("700 100px 'Dancing Script'", name).catch(() => {});
+  nc.setAttribute('aria-label', name);
+  makeName();
+  fireworks(4);
+};
+
+// Countdown to midnight (the visitor's own clock)
+const goal = new Date(2027, 0, 1).getTime();
+let waiting = Date.now() < goal;
+function tick() {
+  const s = Math.max(0, Math.ceil((goal - Date.now()) / 1000));
+  $('cd').textContent = s
+    ? `${s / 86400 | 0}d ${(s / 3600 | 0) % 24}h ${(s / 60 | 0) % 60}m ${s % 60}s ${L.left}`
+    : L.here;
+  if (waiting && !s) { waiting = false; fireworks(20); }
+}
+setInterval(tick, 1000);
+tick();
+
+// 2026 rolls into 2027 on scroll
+addEventListener('scroll', () => {
+  const r = $('roll').getBoundingClientRect();
+  const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+  $('strip').style.transform = `translateY(${-50 * p}%)`;
+}, { passive: true });
+
+new IntersectionObserver(([en]) => { if (en.isIntersecting) $('wish').classList.add('in'); }, { threshold: .3 }).observe($('wish'));
+
+addEventListener('click', e => {
+  if (!$('main').hidden && !e.target.closest('button, #popup')) boom(e.clientX, e.clientY);
+});
+
+$('share').onclick = () => {
+  const data = { title: 'Happy New Year 2027', text: L.shareText, url: location.href };
+  if (navigator.share) navigator.share(data).catch(() => {});
+  else open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url));
+};
+</script>
+</body>
+</html>
